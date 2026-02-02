@@ -1,0 +1,235 @@
+﻿Chapter 3
+
+Field-Aware Scheduling for Classical
+CPUs
+
+A Trajectory-Based Upgrade of Contemporary Execution Models
+
+proFQuansistor
+
+Abstract
+This document introduces field-aware scheduling as a practical upgrade
+to contemporary CPU execution models, grounded in the field-machine
+interpretation of classical architectures developed in preceding chapters.
+Scheduling is reframed as the selection and regulation of execution
+trajectories within a metricized state space rather than as the allocation
+of discrete processor time slices.
+Building upon the notions of execution fields, trajectory geometry, and
+metric costs, the proposed approach analyzes how conventional scheduling
+policies inadvertently induce high-cost trajectory disruptions through
+frequent projection, migration, and cache-metric discontinuities. These
+effects are shown to be primary contributors to performance loss in
+modern multicore and NUMA systems.
+Field-aware scheduling strategies are then formulated to preserve trajec-
+tory continuity, minimize metric crossings, and align task placement with
+the intrinsic geometry of the execution field. Without requiring changes
+to hardware or instruction sets, these strategies enable measurable im-
+provements in throughput, latency stability, and energy efficiency by
+reshaping execution trajectories rather than increasing raw computational
+intensity.
+
+Within the QFC stack, this chapter represents the first concrete realization of Transistor Field
+Computing as an immediately deployable methodology. It demonstrates how field-theoretic
+reasoning can be translated into actionable system-level interventions, establishing a template
+for subsequent upgrades developed in Part V.
+
+1 Scheduling as Trajectory Preservation
+In conventional operating system design, scheduling is formulated as the allocation of processor
+time among competing tasks according to fairness, priority, or throughput objectives. Within the
+field-theoretic framework, such formulations obscure the primary mechanism by which scheduling
+decisions impact performance: the preservation or disruption of execution trajectories within the
+processor’s execution field.
+As established in preceding chapters, program execution corresponds to a trajectory through
+an extended execution state space shaped by operator composition, pipeline structure, and
+memory metrics. Scheduling decisions intervene in this trajectory by suspending, migrating, or
+
+17
+
+
+
+interleaving its evolution. Each such intervention introduces a projection and re-embedding of
+the trajectory, potentially displacing it into a region of the execution field with different metric
+properties.
+From this perspective, the dominant cost of poor scheduling is not the loss of processor cycles,
+but the destruction of trajectory continuity. When a task is preempted or migrated across
+cores or NUMA domains, its execution trajectory is forced to traverse high-metric boundaries
+associated with cache eviction, memory relocation, and coherence re-establishment. These
+transitions introduce geometric costs that often exceed the nominal time slice saved by fine-
+grained scheduling.
+Trajectory preservation emerges as the central objective of field-aware scheduling. Preserving a
+trajectory entails maintaining its evolution within a coherent, low-metric region of the execution
+field for as long as correctness and fairness constraints permit. This includes maintaining spatial
+locality of execution, minimizing unnecessary core migration, and avoiding premature projection
+of partially evolved pipeline and cache state.
+Classical scheduling policies implicitly trade trajectory preservation for fairness and respon-
+siveness. While such trade-offs are necessary in general-purpose systems, the field-theoretic
+interpretation reveals that many disruptions are avoidable. In particular, repeated short time
+slices, aggressive load balancing, and topology-agnostic task placement systematically fragment
+execution trajectories, leading to degraded throughput and increased latency variance.
+Field-aware scheduling reframes these trade-offs by making trajectory cost explicit. Rather
+than treating all scheduling events as equivalent, it distinguishes between low-cost intra-field
+adjustments and high-cost cross-field transitions. This distinction enables policies that preserve
+trajectory continuity where possible, while still respecting global scheduling objectives.
+By identifying scheduling as a problem of trajectory preservation, this chapter establishes the
+guiding principle for practical field upgrades to classical CPU systems. Subsequent sections will
+develop concrete mechanisms for implementing this principle, including topology-aware task
+placement, metric-sensitive preemption, and NUMA-aligned execution strategies, demonstrating
+how field-theoretic reasoning translates directly into deployable scheduling improvements.
+
+2 Topology-Aware Task Placement
+Modern CPU systems are inherently non-uniform in their physical and logical structure. Multicore
+layouts, shared cache hierarchies, and NUMA domains introduce anisotropies into the execution
+field that significantly influence trajectory cost. Conventional schedulers often abstract away these
+structures, treating execution resources as interchangeable. From a field-theoretic perspective,
+this abstraction obscures critical metric distinctions.
+Within the execution field, processor cores, cache levels, and memory nodes define regions
+separated by varying metric distances. Task placement determines the initial embedding of an
+execution trajectory within this field. When placement aligns with the underlying topology,
+trajectories evolve within compact, low-metric regions. When placement ignores topology,
+trajectories are forced to traverse high-cost boundaries, incurring cache invalidation, remote
+memory access, and coherence overhead.
+Topology-aware task placement seeks to minimize these costs by embedding trajectories in regions
+that preserve locality across time. Core affinity is interpreted as a constraint that limits trajectory
+motion within the execution field, preventing unnecessary displacement across metric barriers. By
+maintaining execution on a consistent core or within a tightly coupled core group, the scheduler
+preserves cache-resident state and reduces coherence traffic.
+NUMA domains introduce particularly strong metric anisotropies. Memory access cost depends
+
+18
+
+
+
+not only on address locality but on the relative position of execution resources within the system
+topology. Field-aware placement strategies therefore prioritize alignment between task execution
+and memory allocation. Placing a task within the NUMA domain where its dominant data resides
+confines its trajectory to a region of minimal access distance, whereas cross-domain execution
+introduces persistent metric penalties.
+Load balancing, when applied without regard to topology, frequently undermines trajectory
+preservation. Migrating tasks to underutilized cores may improve instantaneous utilization metrics
+while degrading overall execution efficiency. Field-aware scheduling reframes load balancing as
+a constrained operation: balancing decisions are permitted only when the cost of trajectory
+displacement is outweighed by the benefits of reduced contention or improved parallelism.
+Topology-aware task placement does not eliminate the need for migration or preemption, but it
+establishes clear criteria for when such actions are justified. By explicitly accounting for metric
+distances within the execution field, schedulers can distinguish between low-impact adjustments
+and disruptive relocations. This distinction enables more stable performance, reduced latency
+variance, and improved energy efficiency without sacrificing correctness or fairness.
+By embedding task placement decisions within the geometry of the execution field, this chapter
+demonstrates how abstract field-theoretic principles translate into concrete scheduling policies.
+These policies form the foundation upon which further field-aware mechanisms, such as metric-
+sensitive preemption and trajectory-coherent load balancing, can be systematically developed.
+
+3 Metric-Sensitive Preemption
+
+Preemption is traditionally justified as a mechanism for ensuring responsiveness, fairness, and
+progress across competing tasks. In conventional scheduling models, preemption is treated as
+a uniform operation whose cost is largely independent of the execution context. Within the
+field-theoretic framework, this assumption is invalid. The cost of preemption depends critically
+on the metric structure of the execution field at the point where trajectory interruption occurs.
+As established previously, execution corresponds to a trajectory through a metricized state space.
+Preempting a task forces a projection of its trajectory onto a reduced architectural subspace,
+discarding microarchitectural state embedded in caches, pipelines, and coherence structures. The
+subsequent resumption of execution requires re-embedding the trajectory into the execution field,
+often at a location separated by a significant metric distance from its prior state.
+Metric-sensitive preemption recognizes that not all preemption points are equivalent. Interrupting
+execution within a compact, low-metric region of the execution field incurs limited cost, while
+preemption near high-metric boundaries amplifies disruption. For example, preempting during
+periods of stable cache residency and predictable memory access patterns is significantly less
+costly than interrupting execution during active cache line acquisition or cross-domain memory
+access.
+Time-slice duration acquires a geometric interpretation within this framework. Rather than
+representing an abstract unit of fairness, a time slice defines the minimum trajectory length
+required for execution to enter a locally coherent region of the execution field. Excessively short
+slices prevent trajectories from stabilizing, causing repeated projection and re-embedding cycles
+that inflate metric cost without improving responsiveness.
+Metric-sensitive scheduling policies therefore modulate preemption frequency based on trajectory
+context. Tasks whose execution trajectories exhibit high coherence and low metric cost are
+allowed to proceed with fewer interruptions, while tasks that naturally traverse high-cost regions
+may be preempted more aggressively to prevent monopolization of shared resources. This selective
+approach balances fairness with geometric efficiency.
+
+19
+
+
+
+Importantly, metric sensitivity does not eliminate preemption; it refines it. By incorporating
+execution-field metrics into preemption decisions, schedulers can preserve responsiveness while
+avoiding unnecessary trajectory fragmentation. The result is reduced latency variance, improved
+throughput stability, and lower energy expenditure due to diminished cache and coherence churn.
+By formalizing preemption as a metric-dependent operation, this chapter completes the transition
+from time-based to geometry-aware scheduling. It demonstrates that responsiveness and efficiency
+are not opposing goals, but can be jointly optimized when scheduling decisions are informed by
+the true structure of the execution field.
+
+4 NUMA-Aligned Trajectory Management
+
+Non-Uniform Memory Access (NUMA) architectures introduce strong spatial anisotropies into the
+execution field of contemporary multiprocessor systems. Memory access latency and bandwidth
+are no longer uniform properties, but depend on the relative placement of execution resources
+and data. Within the field-theoretic framework, NUMA domains correspond to regions of the
+execution field separated by pronounced metric barriers.
+In conventional systems, NUMA effects are often addressed through reactive mechanisms such
+as memory migration or task rebinding, typically triggered after performance degradation is
+observed. From the perspective of trajectory management, such approaches intervene too late.
+Once an execution trajectory has been displaced across a NUMA boundary, persistent metric
+penalties are incurred, and subsequent corrective actions struggle to restore low-cost evolution.
+NUMA-aligned trajectory management reframes the problem by prioritizing the co-location of
+execution trajectories and their dominant data footprints from the outset. Rather than migrating
+tasks to follow load, this approach favors maintaining execution within the NUMA domain
+where the trajectory’s memory interactions are most concentrated. Data locality is treated as an
+intrinsic property of the trajectory, not as an external optimization target.
+Memory migration and task migration are distinguished by their geometric cost. Migrating a task
+forces a discontinuous relocation of its trajectory across NUMA domains, immediately exposing
+it to high access distances for previously local data. Migrating data, by contrast, gradually
+reshapes the local metric landscape, allowing the trajectory to remain embedded while reducing
+access cost over time. Field-aware policies therefore prefer data movement over task movement
+whenever feasible.
+Thread placement and memory allocation policies become coupled decisions under this model.
+Initial allocation of memory pages establishes the baseline metric structure of the execution field
+for a trajectory. Subsequent scheduling decisions must respect this structure to preserve low-cost
+evolution. NUMA-aware allocators and schedulers cooperate to ensure that trajectories remain
+confined to regions where their access patterns are metrically favorable.
+Load balancing across NUMA domains is treated as a constrained operation rather than a default
+response. Field-aware balancing occurs only when the cost of persistent contention within a
+domain exceeds the metric cost of relocating a trajectory or reshaping its memory footprint.
+This criterion replaces heuristic thresholds with a principled geometric trade-off.
+By aligning trajectory management with NUMA topology, this chapter demonstrates how
+field-theoretic reasoning leads to concrete, deployable strategies for modern multiprocessor
+systems. NUMA-aligned execution preserves locality, stabilizes performance, and reduces energy
+expenditure by minimizing high-cost metric crossings. Together with trajectory preservation,
+topology-aware placement, and metric-sensitive preemption, it completes a coherent framework
+for field-aware scheduling in classical CPU architectures.
+
+20
+
+
+
+5 From Scheduling Policies to Field-Aware Systems
+The preceding chapters have reformulated CPU scheduling as a problem of trajectory management
+within a metricized execution field. By interpreting execution as the evolution of trajectories
+shaped by topology, coherence, and memory metrics, scheduling decisions are revealed as geometric
+interventions rather than purely temporal allocations.
+Field-aware scheduling departs from traditional policy-driven approaches by making the cost
+of trajectory disruption explicit. Preserving trajectory continuity, respecting execution topol-
+ogy, modulating preemption based on metric sensitivity, and aligning execution with NUMA
+structure collectively reduce unnecessary crossings of high-cost regions within the execution field.
+These interventions directly address the dominant sources of performance loss in contemporary
+multiprocessor systems.
+Importantly, the field-aware perspective does not require radical redesign of operating systems or
+processor hardware. Existing schedulers already implement fragments of these ideas implicitly
+through affinity heuristics and NUMA-aware policies. The contribution of Transistor Field
+Computing is to unify these fragments under a coherent geometric framework, enabling systematic
+reasoning, comparison, and extension of scheduling strategies.
+The transition from isolated scheduling policies to field-aware systems marks a qualitative shift
+in system design. Rather than optimizing individual parameters in isolation, system behavior is
+shaped by preserving favorable execution geometry across layers. Scheduling, memory allocation,
+and task placement are no longer independent subsystems, but coordinated components of a
+single execution field.
+This conclusion positions field-aware scheduling as a foundational upgrade upon which further
+field-theoretic interventions can be built. Subsequent documents in Part V extend this approach
+beyond scheduling, introducing metric-driven profiling, coherence-aware execution strategies,
+and contract-enforced runtime mechanisms. Together, these developments outline a path toward
+classical computing systems that are not only faster and more efficient, but also more predictable,
+stable, and mathematically transparent.
+
+21
